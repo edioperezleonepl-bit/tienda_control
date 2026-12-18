@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: tienda-agil
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_INIT_DB
+        value: "true"
+      - key: STORE_NAME
+        value: Mi Tienda de Abarrotes
+      - key: CURRENCY_SYMBOL
+        value: $
+      - key: DATABASE_URL
+        sync: false
+      # Opcional para que las fotos subidas no se borren en reinicios del plan Free:
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

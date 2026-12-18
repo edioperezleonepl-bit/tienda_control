@@ -1,0 +1,13 @@
+{
+  "name": "tienda-agil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema ligero de faltantes y precios para tienda de abarrotes (Backend + Frontend React PWA)",
+  "scripts": {
+    "build": "npm --prefix frontend install --include=dev && npm --prefix frontend run build && npm --prefix backend install --include=dev && npm --prefix backend run build",
+    "start": "npm --prefix backend start"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
