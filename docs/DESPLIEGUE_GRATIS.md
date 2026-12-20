@@ -4,6 +4,27 @@ Esta guía te permite subir el sistema **gratis** (sin necesidad de tarjeta para
 
 ---
 
+## ¿Para qué sirve cada servicio? (Explicación sencilla)
+
+Para que tu sistema funcione en los 9 teléfonos **sin tener que dejar tu PC prendida** y **sin crear un APK**, el trabajo se divide en 4 piezas gratuitas, cada una especializada en una cosa:
+
+| Servicio | Qué es en palabras simples | Para qué se usa en tu tienda |
+| :--- | :--- | :--- |
+| **GitHub** | El **almacén de tu código** en la nube. | Guarda las carpetas `backend/` y `frontend/`. Render lee tu código desde aquí para publicarlo (y si mañana haces una mejora, la subes a GitHub y Render se actualiza solo). |
+| **Render** | El **motor / servidor** que está encendido en internet. | Ejecuta tu programa (`backend` + página web `frontend`) y te da el **link único** (`https://tu-tienda.onrender.com`) que abren todos los celulares. |
+| **Neon** | La **base de datos (PostgreSQL)** en la nube. | Guarda todos los **textos y números** de forma segura: productos, precios vigentes, historial de cambios de precio, lista de faltantes, usuarios y alertas. **No guarda fotos**, solo los enlaces a ellas. |
+| **Cloudinary** | El **álbum de fotos** en la nube. | Guarda las **imágenes** que sacan con la cámara del celular. Se usa porque el plan gratuito de Render borra los archivos de su disco cada vez que se reinicia; en Cloudinary las fotos **no se pierden nunca**. |
+
+```mermaid
+flowchart LR
+    CEL["📱 Los 9 Celulares<br/>(abren el link de Render)"] -->|Entran a la web y envían cambios| RENDER["⚙️ Render<br/>(Backend + Frontend)"]
+    GITHUB["📦 GitHub<br/>(Código fuente)"] -.->|Descarga y publica| RENDER
+    RENDER -->|Guarda precios, faltantes y alertas| NEON[("🗄️ Neon<br/>(PostgreSQL)")]
+    RENDER -->|Sube y guarda fotos permanentes| CLOUD["🖼️ Cloudinary<br/>(Imágenes)"]
+```
+
+---
+
 ## Qué servicios gratuitos usar
 
 1. **Base de datos PostgreSQL gratis:** **[Neon](https://neon.tech)** (plan Free permanente, se crea en 1 minuto).
