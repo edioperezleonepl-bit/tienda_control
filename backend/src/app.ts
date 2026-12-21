@@ -34,6 +34,11 @@ export function createApp() {
   // Servir imágenes subidas
   app.use('/uploads', express.static(config.uploadsDir));
 
+  // Ping ligero sin consultar PostgreSQL (ideal para mantener despierto Render Free sin gastar horas de Neon)
+  app.get('/api/ping', (_req, res) => {
+    res.json({ ok: true });
+  });
+
   // Healthcheck
   app.get('/api/health', async (_req, res) => {
     try {
