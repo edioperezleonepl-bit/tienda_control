@@ -1,7 +1,8 @@
-import { Camera, PlusCircle, Search, X } from 'lucide-react';
+import { PlusCircle, Search, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product, ShortageUrgency } from '../types';
+import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 import { ProductAvatar } from './ProductAvatar';
 
 interface AddShortageModalProps {
@@ -168,6 +169,7 @@ export function AddShortageModal({
                       icon={prod.category_icon}
                       color={prod.category_color}
                       size={48}
+                      zoomable={false}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 800, fontSize: 14 }}>{prod.name}</div>
@@ -286,34 +288,20 @@ export function AddShortageModal({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div className="field">
-                  <label>Unidad</label>
-                  <input
-                    className="input"
-                    value={newUnit}
-                    onChange={(e) => setNewUnit(e.target.value)}
-                    placeholder="unidad, par, litro..."
-                  />
-                </div>
-                <div className="field">
-                  <label>Foto (cámara/galería)</label>
-                  <label
-                    className="btn-secondary"
-                    style={{ width: '100%', minHeight: 44, fontSize: 13 }}
-                  >
-                    <Camera size={16} />
-                    {newImage ? 'Foto lista ✓' : 'Tomar / subir'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      hidden
-                      onChange={(e) => setNewImage(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                </div>
+              <div className="field">
+                <label>Unidad</label>
+                <input
+                  className="input"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value)}
+                  placeholder="unidad, par, litro..."
+                />
               </div>
+
+              <PhotoPickerWithAdjust
+                onFileReady={setNewImage}
+                onError={setError}
+              />
             </div>
           )}
 

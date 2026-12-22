@@ -1,7 +1,8 @@
-import { Camera, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product } from '../types';
+import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 
 interface ProductFormModalProps {
   categories: Category[];
@@ -31,16 +32,8 @@ export function ProductFormModal({
   const [unit, setUnit] = useState(product?.unit ?? 'unidad');
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(product?.image_url ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  function handleFileChange(file: File | null) {
-    setImageFile(file);
-    if (file) {
-      setPreviewUrl(URL.createObjectURL(file));
-    }
-  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -88,31 +81,11 @@ export function ProductFormModal({
         {error && <div className="error-banner">{error}</div>}
 
         <form onSubmit={handleSubmit}>
-          <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt="Vista previa"
-                className="thumb"
-                style={{ width: 76, height: 76 }}
-              />
-            ) : (
-              <div className="thumb" style={{ width: 76, height: 76 }}>
-                📷
-              </div>
-            )}
-            <label className="btn-secondary" style={{ flex: 1 }}>
-              <Camera size={18} />
-              {imageFile ? 'Cambiar foto' : 'Tomar foto / subir imagen'}
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          </div>
+          <PhotoPickerWithAdjust
+            initialPreviewUrl={product?.image_url ?? null}
+            onFileReady={setImageFile}
+            onError={setError}
+          />
 
           <div className="field">
             <label>Nombre *</label>
