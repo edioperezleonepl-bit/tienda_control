@@ -2,6 +2,7 @@ import { PlusCircle, Search, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product, ShortageUrgency } from '../types';
+import { CategoryFormModal } from './CategoryFormModal';
 import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 import { ProductAvatar } from './ProductAvatar';
 
@@ -11,6 +12,7 @@ interface AddShortageModalProps {
   initialProduct?: Product | null;
   onClose: () => void;
   onCreated: () => void;
+  onCategoryCreated?: (category: Category) => void;
 }
 
 const QUICK_QUANTITIES = ['1 caja', '1 bulto', '6 u.', '12 u.', 'Surtido'];
@@ -21,6 +23,7 @@ export function AddShortageModal({
   initialProduct = null,
   onClose,
   onCreated,
+  onCategoryCreated,
 }: AddShortageModalProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
@@ -40,6 +43,7 @@ export function AddShortageModal({
   const [newPrice, setNewPrice] = useState('');
   const [newUnit, setNewUnit] = useState('unidad');
   const [newImage, setNewImage] = useState<File | null>(null);
+  const [showNewCategory, setShowNewCategory] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -261,7 +265,24 @@ export function AddShortageModal({
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div className="field">
-                  <label>Categoría</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label style={{ marginBottom: 5 }}>Categoría</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCategory(true)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#0F766E',
+                        fontWeight: 700,
+                        fontSize: 12,
+                        padding: 0,
+                        marginBottom: 5,
+                      }}
+                    >
+                      + Nueva
+                    </button>
+                  </div>
                   <select
                     className="input"
                     value={newCategoryId}
@@ -368,6 +389,17 @@ export function AddShortageModal({
           )}
         </form>
       </div>
+
+      {showNewCategory && (
+        <CategoryFormModal
+          onClose={() => setShowNewCategory(false)}
+          onCreated={(cat) => {
+            setShowNewCategory(false);
+            setNewCategoryId(String(cat.id));
+            onCategoryCreated?.(cat);
+          }}
+        />
+      )}
     </div>
   );
 }

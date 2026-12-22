@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, setActiveUserId } from './api/client';
 import { AddShortageModal } from './components/AddShortageModal';
 import { CatalogView } from './components/CatalogView';
+import { CategoryFormModal } from './components/CategoryFormModal';
 import { Header } from './components/Header';
 import { NotificationsView } from './components/NotificationsView';
 import { PriceAlertToast } from './components/PriceAlertToast';
@@ -59,6 +60,16 @@ export function App() {
   const [productFormTarget, setProductFormTarget] = useState<Product | null | undefined>(
     undefined
   );
+  const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
+
+  const refreshCategories = useCallback(async () => {
+    try {
+      const res = await api.getCategories();
+      setCategories(res.categories);
+    } catch {
+      // Silencioso
+    }
+  }, []);
 
   const handleSelectUser = useCallback((id: number) => {
     setActiveUserId(id);
@@ -300,6 +311,7 @@ export function App() {
             onSearchChange={setSearchQuery}
             onCategoryChange={setSelectedCategoryId}
             onOpenNewProduct={() => setProductFormTarget(null)}
+            onOpenNewCategory={() => setShowNewCategoryModal(true)}
             onEditProduct={(prod) => setProductFormTarget(prod)}
             onOpenUpdatePrice={(prod) => setPriceModalProduct(prod)}
             onQuickAddShortage={(prod) => {
@@ -365,6 +377,7 @@ export function App() {
             loadShortages('pendiente');
             loadProducts(searchQuery, selectedCategoryId);
           }}
+          onCategoryCreated={() => refreshCategories()}
         />
       )}
 
@@ -398,6 +411,18 @@ export function App() {
           onSaved={() => {
             setProductFormTarget(undefined);
             loadProducts(searchQuery, selectedCategoryId);
+          }}
+          onCategoryCreated={() => refreshCategories()}
+        />
+      )}
+
+      {showNewCategoryModal && (
+        <CategoryFormModal
+          onClose={() => setShowNewCategoryModal(false)}
+          onCreated={async (cat) => {
+            setShowNewCategoryModal(false);
+            await refreshCategories();
+            setSelectedCategoryId(cat.id);
           }}
         />
       )}

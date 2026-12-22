@@ -12,6 +12,7 @@ interface CatalogViewProps {
   onSearchChange: (q: string) => void;
   onCategoryChange: (categoryId: number | null) => void;
   onOpenNewProduct: () => void;
+  onOpenNewCategory: () => void;
   onEditProduct: (product: Product) => void;
   onOpenUpdatePrice: (product: Product) => void;
   onQuickAddShortage: (product: Product) => void;
@@ -27,6 +28,7 @@ export function CatalogView({
   onSearchChange,
   onCategoryChange,
   onOpenNewProduct,
+  onOpenNewCategory,
   onEditProduct,
   onOpenUpdatePrice,
   onQuickAddShortage,
@@ -69,6 +71,14 @@ export function CatalogView({
             {cat.icon} {cat.name}
           </button>
         ))}
+        <button
+          type="button"
+          className="chip"
+          style={{ borderStyle: 'dashed', color: '#0F766E' }}
+          onClick={onOpenNewCategory}
+        >
+          + Categoría
+        </button>
       </div>
 
       {loading ? (

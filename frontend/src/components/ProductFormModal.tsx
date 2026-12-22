@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product } from '../types';
+import { CategoryFormModal } from './CategoryFormModal';
 import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 
 interface ProductFormModalProps {
@@ -10,6 +11,7 @@ interface ProductFormModalProps {
   product?: Product | null;
   onClose: () => void;
   onSaved: () => void;
+  onCategoryCreated?: (category: Category) => void;
 }
 
 export function ProductFormModal({
@@ -18,6 +20,7 @@ export function ProductFormModal({
   product = null,
   onClose,
   onSaved,
+  onCategoryCreated,
 }: ProductFormModalProps) {
   const isEditing = Boolean(product);
   const [name, setName] = useState(product?.name ?? '');
@@ -32,6 +35,7 @@ export function ProductFormModal({
   const [unit, setUnit] = useState(product?.unit ?? 'unidad');
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [showNewCategory, setShowNewCategory] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,7 +105,24 @@ export function ProductFormModal({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div className="field">
-              <label>Categoría</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label style={{ marginBottom: 5 }}>Categoría</label>
+                <button
+                  type="button"
+                  onClick={() => setShowNewCategory(true)}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#0F766E',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    padding: 0,
+                    marginBottom: 5,
+                  }}
+                >
+                  + Nueva
+                </button>
+              </div>
               <select
                 className="input"
                 value={categoryId}
@@ -173,6 +194,17 @@ export function ProductFormModal({
           </button>
         </form>
       </div>
+
+      {showNewCategory && (
+        <CategoryFormModal
+          onClose={() => setShowNewCategory(false)}
+          onCreated={(cat) => {
+            setShowNewCategory(false);
+            setCategoryId(String(cat.id));
+            onCategoryCreated?.(cat);
+          }}
+        />
+      )}
     </div>
   );
 }

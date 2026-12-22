@@ -40,6 +40,12 @@ export const api = {
 
   getCategories: () => request<{ categories: Category[] }>('/api/categories'),
 
+  createCategory: (payload: { name: string; icon?: string; color?: string }) =>
+    request<{ category: Category }>('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   getProducts: (params?: { q?: string; categoryId?: number | null }) => {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
