@@ -41,7 +41,7 @@ export async function adjustProductPhotoToWhiteBg(
   workCtx.drawImage(cutoutImg, 0, 0, w, h);
   const { data } = workCtx.getImageData(0, 0, w, h);
 
-  // Encontrar el bounding box real de los píxeles visibles del producto (alpha > 20)
+  // Encontrar el bounding box real de los píxeles sólidos del producto (alpha > 110)
   let minX = w;
   let minY = h;
   let maxX = -1;
@@ -50,7 +50,7 @@ export async function adjustProductPhotoToWhiteBg(
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const alpha = data[(y * w + x) * 4 + 3];
-      if (alpha > 20) {
+      if (alpha > 110) {
         if (x < minX) minX = x;
         if (y < minY) minY = y;
         if (x > maxX) maxX = x;
