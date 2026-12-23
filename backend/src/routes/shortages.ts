@@ -20,6 +20,11 @@ const createShortageSchema = z
         name: z.string().trim().min(1).max(140),
         category_id: z.coerce.number().int().positive().optional().nullable(),
         current_price: z.coerce.number().min(0).optional().default(0),
+        box_price: z.preprocess(
+          (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+          z.number().min(0).nullable().optional()
+        ),
+        box_label: z.string().trim().max(40).optional().nullable(),
         unit: z.string().trim().min(1).max(40).optional().default('unidad'),
         brand: z.string().trim().max(80).optional().nullable(),
       })
@@ -146,14 +151,21 @@ shortagesRouter.post('/', uploadProductImage.single('image'), async (req, res, n
 
       if (!targetProductId && data.new_product) {
         const np = data.new_product;
+        const boxPrice =
+          np.box_price !== undefined && np.box_price !== null
+            ? Math.round(np.box_price * 100) / 100
+            : null;
+        const boxLabel = boxPrice !== null ? np.box_label?.trim() || 'Caja' : null;
         const prodRes = await client.query(
-          `INSERT INTO products (name, category_id, current_price, unit, brand, image_url, updated_by)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
+          `INSERT INTO products (name, category_id, current_price, box_price, box_label, unit, brand, image_url, updated_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            RETURNING id`,
           [
             np.name,
             np.category_id ?? null,
             np.current_price ?? 0,
+            boxPrice,
+            boxLabel,
             np.unit ?? 'unidad',
             np.brand ?? null,
             uploadedImage,

@@ -370,6 +370,7 @@ export function App() {
           categories={categories}
           currencySymbol={currencySymbol}
           initialProduct={shortageInitialProduct}
+          defaultCategoryId={selectedCategoryId}
           onClose={() => setShowAddShortage(false)}
           onCreated={() => {
             setShowAddShortage(false);
@@ -407,6 +408,7 @@ export function App() {
           categories={categories}
           currencySymbol={currencySymbol}
           product={productFormTarget}
+          defaultCategoryId={selectedCategoryId}
           onClose={() => setProductFormTarget(undefined)}
           onSaved={() => {
             setProductFormTarget(undefined);

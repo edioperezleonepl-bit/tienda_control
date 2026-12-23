@@ -18,6 +18,12 @@ export function UpdatePriceModal({
   onUpdated,
 }: UpdatePriceModalProps) {
   const [newPrice, setNewPrice] = useState(String(product.current_price.toFixed(2)));
+  const [newBoxPrice, setNewBoxPrice] = useState(
+    product.box_price !== null && product.box_price !== undefined
+      ? String(product.box_price.toFixed(2))
+      : ''
+  );
+  const [boxLabel, setBoxLabel] = useState(product.box_label ?? '');
   const [reason, setReason] = useState('');
   const [history, setHistory] = useState<PriceHistoryItem[]>([]);
   const [saving, setSaving] = useState(false);
@@ -31,19 +37,29 @@ export function UpdatePriceModal({
   }, [product.id]);
 
   const parsedNew = Number(newPrice);
+  const parsedBox = newBoxPrice.trim() ? Number(newBoxPrice) : null;
   const diff = Number.isFinite(parsedNew) ? parsedNew - product.current_price : 0;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!Number.isFinite(parsedNew) || parsedNew < 0) {
-      setError('Ingresa un precio válido mayor o igual a 0.');
+      setError('Ingresa un precio por unidad válido mayor o igual a 0.');
+      return;
+    }
+    if (parsedBox !== null && (!Number.isFinite(parsedBox) || parsedBox < 0)) {
+      setError('Ingresa un precio por caja válido o déjalo vacío.');
       return;
     }
 
     setError(null);
     setSaving(true);
     try {
-      await api.updateProductPrice(product.id, parsedNew, reason.trim() || undefined);
+      await api.updateProductPrice(product.id, {
+        newPrice: parsedNew,
+        newBoxPrice: parsedBox,
+        boxLabel: boxLabel.trim() || null,
+        reason: reason.trim() || undefined,
+      });
       onUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo actualizar el precio');
@@ -84,11 +100,21 @@ export function UpdatePriceModal({
           <div>
             <div style={{ fontWeight: 800 }}>{product.name}</div>
             <div style={{ fontSize: 13, color: '#475569' }}>
-              Precio actual:{' '}
+              Unidad actual:{' '}
               <strong className="tabular">
                 {currencySymbol}
                 {product.current_price.toFixed(2)}
               </strong>
+              {product.box_price !== null && product.box_price !== undefined && (
+                <>
+                  {' · '}
+                  {product.box_label || 'Caja'}:{' '}
+                  <strong className="tabular">
+                    {currencySymbol}
+                    {product.box_price.toFixed(2)}
+                  </strong>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -97,7 +123,7 @@ export function UpdatePriceModal({
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label>Nuevo precio ({currencySymbol}) *</label>
+            <label>Precio por unidad ({currencySymbol}) *</label>
             <input
               autoFocus
               type="number"
@@ -121,6 +147,30 @@ export function UpdatePriceModal({
                 {Math.abs(diff).toFixed(2)}
               </div>
             )}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="field">
+              <label>Precio por caja (opcional)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                className="input tabular"
+                placeholder="Vacío = solo unidad"
+                value={newBoxPrice}
+                onChange={(e) => setNewBoxPrice(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label>Detalle caja (opcional)</label>
+              <input
+                className="input"
+                placeholder="Ej. Caja 12u"
+                value={boxLabel}
+                onChange={(e) => setBoxLabel(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="field">
@@ -191,6 +241,7 @@ export function UpdatePriceModal({
                 >
                   <span>
                     <strong className="tabular">
+                      {h.price_type === 'box' ? '[Caja] ' : ''}
                       {currencySymbol}
                       {h.old_price.toFixed(2)} → {currencySymbol}
                       {h.new_price.toFixed(2)}

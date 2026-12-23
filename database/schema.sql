@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS products (
     category_id   INTEGER REFERENCES categories(id) ON DELETE SET NULL,
     current_price NUMERIC(10, 2) NOT NULL DEFAULT 0.00
                   CHECK (current_price >= 0),
+    box_price     NUMERIC(10, 2)
+                  CHECK (box_price IS NULL OR box_price >= 0),
+    box_label     VARCHAR(40),
     unit          VARCHAR(40) NOT NULL DEFAULT 'unidad',
     brand         VARCHAR(80),
     image_url     TEXT,
@@ -137,6 +140,8 @@ CREATE TABLE IF NOT EXISTS price_history (
     product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     old_price   NUMERIC(10, 2) NOT NULL,
     new_price   NUMERIC(10, 2) NOT NULL,
+    price_type  VARCHAR(16) NOT NULL DEFAULT 'unit'
+                CHECK (price_type IN ('unit', 'box')),
     reason      VARCHAR(160),
     changed_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
     changed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()

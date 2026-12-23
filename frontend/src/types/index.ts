@@ -21,6 +21,8 @@ export interface Product {
   name: string;
   category_id: number | null;
   current_price: number;
+  box_price: number | null;
+  box_label: string | null;
   unit: string;
   brand: string | null;
   image_url: string | null;
@@ -59,6 +61,7 @@ export interface PriceHistoryItem {
   product_id: number;
   old_price: number;
   new_price: number;
+  price_type?: 'unit' | 'box';
   reason: string | null;
   changed_by_name: string | null;
   changed_at: string;
@@ -74,6 +77,7 @@ export interface StoreNotification {
     product_name?: string;
     old_price?: number;
     new_price?: number;
+    only_box?: boolean;
     diff?: number;
     percent_change?: number | null;
     changed_by_name?: string;

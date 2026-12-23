@@ -127,9 +127,27 @@ export function CatalogView({
                     {prod.brand ? ` · ${prod.brand}` : ''} · {prod.unit}
                   </div>
 
-                  <div className="price-big tabular">
-                    {currencySymbol}
-                    {prod.current_price.toFixed(2)}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 10px', marginTop: 4 }}>
+                    <div className="price-big tabular" style={{ marginTop: 0 }}>
+                      {currencySymbol}
+                      {prod.current_price.toFixed(2)}
+                    </div>
+                    {prod.box_price !== null && prod.box_price !== undefined && (
+                      <span
+                        className="tabular"
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 800,
+                          color: '#0369A1',
+                          background: '#E0F2FE',
+                          padding: '2px 8px',
+                          borderRadius: 8,
+                        }}
+                      >
+                        📦 {prod.box_label || 'Caja'}: {currencySymbol}
+                        {prod.box_price.toFixed(2)}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

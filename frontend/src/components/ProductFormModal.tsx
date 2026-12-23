@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product } from '../types';
+import { resolveDefaultCategoryId } from '../utils/categoryDefaults';
 import { CategoryFormModal } from './CategoryFormModal';
 import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 
@@ -9,6 +10,7 @@ interface ProductFormModalProps {
   categories: Category[];
   currencySymbol: string;
   product?: Product | null;
+  defaultCategoryId?: number | null;
   onClose: () => void;
   onSaved: () => void;
   onCategoryCreated?: (category: Category) => void;
@@ -18,6 +20,7 @@ export function ProductFormModal({
   categories,
   currencySymbol,
   product = null,
+  defaultCategoryId = null,
   onClose,
   onSaved,
   onCategoryCreated,
@@ -27,11 +30,15 @@ export function ProductFormModal({
   const [categoryId, setCategoryId] = useState(
     product?.category_id
       ? String(product.category_id)
-      : categories[0]
-      ? String(categories[0].id)
-      : ''
+      : resolveDefaultCategoryId(categories, defaultCategoryId)
   );
   const [price, setPrice] = useState(product ? String(product.current_price.toFixed(2)) : '');
+  const [boxPrice, setBoxPrice] = useState(
+    product?.box_price !== null && product?.box_price !== undefined
+      ? String(product.box_price.toFixed(2))
+      : ''
+  );
+  const [boxLabel, setBoxLabel] = useState(product?.box_label ?? '');
   const [unit, setUnit] = useState(product?.unit ?? 'unidad');
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -55,6 +62,8 @@ export function ProductFormModal({
       if (!isEditing) {
         fd.append('current_price', price ? String(Number(price)) : '0');
       }
+      fd.append('box_price', boxPrice.trim() ? String(Number(boxPrice)) : '');
+      fd.append('box_label', boxLabel.trim());
       fd.append('unit', unit.trim() || 'unidad');
       fd.append('brand', brand.trim());
       if (imageFile) fd.append('image', imageFile);
@@ -138,7 +147,7 @@ export function ProductFormModal({
 
             {!isEditing ? (
               <div className="field">
-                <label>Precio inicial ({currencySymbol})</label>
+                <label>Precio por unidad ({currencySymbol})</label>
                 <input
                   type="number"
                   step="0.01"
@@ -159,6 +168,30 @@ export function ProductFormModal({
                 />
               </div>
             )}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="field">
+              <label>Precio por caja (opcional)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                className="input tabular"
+                placeholder="Vacío = solo unidad"
+                value={boxPrice}
+                onChange={(e) => setBoxPrice(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label>Detalle de caja (opcional)</label>
+              <input
+                className="input"
+                placeholder="Ej. Caja 12u, Fardo..."
+                value={boxLabel}
+                onChange={(e) => setBoxLabel(e.target.value)}
+              />
+            </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

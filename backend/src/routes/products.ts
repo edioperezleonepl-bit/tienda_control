@@ -13,6 +13,11 @@ const optionalPositiveInt = z.preprocess(
   z.number().int().positive().optional()
 );
 
+const optionalNullablePrice = z.preprocess(
+  (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+  z.number().min(0, 'El precio no puede ser negativo').nullable()
+);
+
 const createProductSchema = z.object({
   name: z.string().trim().min(1, 'El nombre del producto es obligatorio').max(140),
   category_id: optionalPositiveInt,
@@ -20,6 +25,8 @@ const createProductSchema = z.object({
     (val) => (val === '' || val === null || val === undefined ? 0 : Number(val)),
     z.number().min(0, 'El precio no puede ser negativo')
   ),
+  box_price: optionalNullablePrice.optional(),
+  box_label: z.string().trim().max(40).optional().nullable(),
   unit: z.string().trim().min(1).max(40).optional().default('unidad'),
   brand: z.string().trim().max(80).optional().nullable(),
 });
@@ -27,6 +34,8 @@ const createProductSchema = z.object({
 const updateProductSchema = z.object({
   name: z.string().trim().min(1).max(140).optional(),
   category_id: optionalPositiveInt.nullable(),
+  box_price: optionalNullablePrice.optional(),
+  box_label: z.string().trim().max(40).optional().nullable(),
   unit: z.string().trim().min(1).max(40).optional(),
   brand: z.string().trim().max(80).optional().nullable(),
   active: z.preprocess(
@@ -36,12 +45,15 @@ const updateProductSchema = z.object({
 });
 
 const updatePriceSchema = z.object({
-  new_price: z.coerce.number().min(0, 'El nuevo precio debe ser mayor o igual a 0'),
+  new_price: z.coerce.number().min(0, 'El nuevo precio debe ser mayor o igual a 0').optional(),
+  new_box_price: optionalNullablePrice.optional(),
+  box_label: z.string().trim().max(40).optional().nullable(),
   reason: z.string().trim().max(160).optional().nullable(),
 });
 
 const PRODUCT_SELECT_SQL = `
   SELECT p.id, p.name, p.category_id, p.current_price::float8 AS current_price,
+         p.box_price::float8 AS box_price, p.box_label,
          p.unit, p.brand, p.image_url, p.active, p.updated_by, p.created_at, p.updated_at,
          c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
          u.name AS updated_by_name
@@ -108,7 +120,7 @@ productsRouter.get('/:id', async (req, res, next) => {
 
     const historyResult = await pool.query(
       `SELECT ph.id, ph.product_id, ph.old_price::float8 AS old_price,
-              ph.new_price::float8 AS new_price, ph.reason, ph.changed_by,
+              ph.new_price::float8 AS new_price, ph.price_type, ph.reason, ph.changed_by,
               ph.changed_at, u.name AS changed_by_name
        FROM price_history ph
        LEFT JOIN users u ON u.id = ph.changed_by
@@ -136,7 +148,7 @@ productsRouter.get('/:id/price-history', async (req, res, next) => {
 
     const result = await pool.query(
       `SELECT ph.id, ph.product_id, ph.old_price::float8 AS old_price,
-              ph.new_price::float8 AS new_price, ph.reason, ph.changed_by,
+              ph.new_price::float8 AS new_price, ph.price_type, ph.reason, ph.changed_by,
               ph.changed_at, u.name AS changed_by_name
        FROM price_history ph
        LEFT JOIN users u ON u.id = ph.changed_by
@@ -158,14 +170,23 @@ productsRouter.post('/', uploadProductImage.single('image'), async (req, res, ne
     const userId = getActiveUserId(req);
     const imageUrl = await resolveUploadedImageUrl(req.file);
 
+    const boxPrice =
+      data.box_price !== undefined && data.box_price !== null
+        ? Math.round(data.box_price * 100) / 100
+        : null;
+    const boxLabel =
+      boxPrice !== null ? data.box_label?.trim() || 'Caja' : null;
+
     const inserted = await pool.query(
-      `INSERT INTO products (name, category_id, current_price, unit, brand, image_url, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO products (name, category_id, current_price, box_price, box_label, unit, brand, image_url, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
         data.name,
         data.category_id ?? null,
         data.current_price,
+        boxPrice,
+        boxLabel,
         data.unit,
         data.brand ?? null,
         imageUrl,
@@ -201,20 +222,32 @@ productsRouter.put('/:id', uploadProductImage.single('image'), async (req, res, 
       throw new HttpError(404, 'Producto no encontrado');
     }
 
+    const boxPriceProvided = data.box_price !== undefined;
+    const roundedBoxPrice =
+      data.box_price !== undefined && data.box_price !== null
+        ? Math.round(data.box_price * 100) / 100
+        : null;
+
     await pool.query(
       `UPDATE products
        SET name = COALESCE($1, name),
            category_id = CASE WHEN $2::boolean THEN $3 ELSE category_id END,
-           unit = COALESCE($4, unit),
-           brand = CASE WHEN $5::boolean THEN $6 ELSE brand END,
-           image_url = COALESCE($7, image_url),
-           active = COALESCE($8, active),
-           updated_by = COALESCE($9, updated_by)
-       WHERE id = $10`,
+           box_price = CASE WHEN $4::boolean THEN $5 ELSE box_price END,
+           box_label = CASE WHEN $6::boolean THEN $7 ELSE box_label END,
+           unit = COALESCE($8, unit),
+           brand = CASE WHEN $9::boolean THEN $10 ELSE brand END,
+           image_url = COALESCE($11, image_url),
+           active = COALESCE($12, active),
+           updated_by = COALESCE($13, updated_by)
+       WHERE id = $14`,
       [
         data.name ?? null,
         data.category_id !== undefined,
         data.category_id ?? null,
+        boxPriceProvided,
+        roundedBoxPrice,
+        data.box_label !== undefined || (boxPriceProvided && roundedBoxPrice === null),
+        roundedBoxPrice === null && boxPriceProvided ? null : data.box_label?.trim() || null,
         data.unit ?? null,
         data.brand !== undefined,
         data.brand ?? null,
@@ -243,11 +276,11 @@ productsRouter.patch('/:id/price', async (req, res, next) => {
 
     const data = updatePriceSchema.parse(req.body);
     const userId = getActiveUserId(req);
-    const newPriceRounded = Math.round(data.new_price * 100) / 100;
 
     const result = await withTransaction(async (client) => {
       const currentRes = await client.query(
-        `SELECT p.id, p.name, p.current_price::float8 AS current_price
+        `SELECT p.id, p.name, p.current_price::float8 AS current_price,
+                p.box_price::float8 AS box_price, p.box_label
          FROM products p
          WHERE p.id = $1
          FOR UPDATE`,
@@ -259,9 +292,32 @@ productsRouter.patch('/:id/price', async (req, res, next) => {
       }
 
       const currentRow = currentRes.rows[0];
-      const oldPrice = Number(currentRow.current_price);
+      const oldUnitPrice = Number(currentRow.current_price);
+      const oldBoxPrice = currentRow.box_price !== null ? Number(currentRow.box_price) : null;
 
-      if (Math.abs(oldPrice - newPriceRounded) < 0.001) {
+      const nextUnitPrice =
+        data.new_price !== undefined
+          ? Math.round(data.new_price * 100) / 100
+          : oldUnitPrice;
+      const nextBoxPrice =
+        data.new_box_price !== undefined
+          ? data.new_box_price !== null
+            ? Math.round(data.new_box_price * 100) / 100
+            : null
+          : oldBoxPrice;
+      const nextBoxLabel =
+        nextBoxPrice === null
+          ? null
+          : data.box_label?.trim() || currentRow.box_label || 'Caja';
+
+      const unitChanged = Math.abs(oldUnitPrice - nextUnitPrice) >= 0.001;
+      const boxChanged =
+        (oldBoxPrice === null && nextBoxPrice !== null) ||
+        (oldBoxPrice !== null && nextBoxPrice === null) ||
+        (oldBoxPrice !== null && nextBoxPrice !== null && Math.abs(oldBoxPrice - nextBoxPrice) >= 0.001);
+      const labelChanged = (currentRow.box_label ?? null) !== nextBoxLabel;
+
+      if (!unitChanged && !boxChanged && !labelChanged) {
         const unchangedProduct = await client.query(
           `${PRODUCT_SELECT_SQL} WHERE p.id = $1`,
           [id]
@@ -277,19 +333,35 @@ productsRouter.patch('/:id/price', async (req, res, next) => {
       await client.query(
         `UPDATE products
          SET current_price = $1,
-             updated_by = COALESCE($2, updated_by)
-         WHERE id = $3`,
-        [newPriceRounded, userId, id]
+             box_price = $2,
+             box_label = $3,
+             updated_by = COALESCE($4, updated_by)
+         WHERE id = $5`,
+        [nextUnitPrice, nextBoxPrice, nextBoxLabel, userId, id]
       );
 
-      const histRes = await client.query(
-        `INSERT INTO price_history (product_id, old_price, new_price, reason, changed_by)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id, product_id, old_price::float8 AS old_price,
-                   new_price::float8 AS new_price, reason, changed_by, changed_at`,
-        [id, oldPrice, newPriceRounded, data.reason ?? null, userId]
-      );
-      const priceHistory = histRes.rows[0];
+      let latestHistory = null;
+      if (unitChanged) {
+        const histRes = await client.query(
+          `INSERT INTO price_history (product_id, old_price, new_price, price_type, reason, changed_by)
+           VALUES ($1, $2, $3, 'unit', $4, $5)
+           RETURNING id, product_id, old_price::float8 AS old_price,
+                     new_price::float8 AS new_price, price_type, reason, changed_by, changed_at`,
+          [id, oldUnitPrice, nextUnitPrice, data.reason ?? null, userId]
+        );
+        latestHistory = histRes.rows[0];
+      }
+
+      if (boxChanged && nextBoxPrice !== null) {
+        const histBoxRes = await client.query(
+          `INSERT INTO price_history (product_id, old_price, new_price, price_type, reason, changed_by)
+           VALUES ($1, $2, $3, 'box', $4, $5)
+           RETURNING id, product_id, old_price::float8 AS old_price,
+                     new_price::float8 AS new_price, price_type, reason, changed_by, changed_at`,
+          [id, oldBoxPrice ?? 0, nextBoxPrice, data.reason ?? null, userId]
+        );
+        if (!latestHistory) latestHistory = histBoxRes.rows[0];
+      }
 
       let changedByName = 'Equipo';
       if (userId) {
@@ -300,41 +372,63 @@ productsRouter.patch('/:id/price', async (req, res, next) => {
       }
 
       const sym = config.currencySymbol;
-      const reasonSuffix = data.reason ? ` (${data.reason})` : '';
-      const title = `Precio actualizado: ${currentRow.name}`;
-      const body = `Cambió de ${sym}${oldPrice.toFixed(2)} a ${sym}${newPriceRounded.toFixed(2)}${reasonSuffix}`;
-      const diff = Number((newPriceRounded - oldPrice).toFixed(2));
-      const pct = oldPrice > 0 ? Number((((newPriceRounded - oldPrice) / oldPrice) * 100).toFixed(1)) : null;
+      const parts: string[] = [];
+      if (unitChanged) {
+        parts.push(`Unidad: ${sym}${oldUnitPrice.toFixed(2)} → ${sym}${nextUnitPrice.toFixed(2)}`);
+      }
+      if (boxChanged) {
+        if (nextBoxPrice === null) {
+          parts.push(`Caja: quitado (solo unidad)`);
+        } else if (oldBoxPrice === null) {
+          parts.push(`${nextBoxLabel}: ${sym}${nextBoxPrice.toFixed(2)}`);
+        } else {
+          parts.push(`${nextBoxLabel}: ${sym}${oldBoxPrice.toFixed(2)} → ${sym}${nextBoxPrice.toFixed(2)}`);
+        }
+      }
 
-      const notifRes = await client.query(
-        `INSERT INTO notifications (type, product_id, price_history_id, title, body, metadata, created_by)
-         VALUES ('price_changed', $1, $2, $3, $4, $5, $6)
-         RETURNING id, type, product_id, price_history_id, title, body, metadata, created_by, created_at`,
-        [
-          id,
-          priceHistory.id,
-          title,
-          body,
-          JSON.stringify({
-            product_name: currentRow.name,
-            old_price: oldPrice,
-            new_price: newPriceRounded,
-            diff,
-            percent_change: pct,
-            changed_by_name: changedByName,
-            reason: data.reason ?? null,
-          }),
-          userId,
-        ]
-      );
+      let notification = null;
+      if (parts.length > 0) {
+        const reasonSuffix = data.reason ? ` (${data.reason})` : '';
+        const title = `Precio actualizado: ${currentRow.name}`;
+        const body = `${parts.join(' · ')}${reasonSuffix}`;
+
+        const metaOld = unitChanged ? oldUnitPrice : oldBoxPrice ?? 0;
+        const metaNew = unitChanged ? nextUnitPrice : nextBoxPrice ?? 0;
+        const diff = Number((metaNew - metaOld).toFixed(2));
+        const pct = metaOld > 0 ? Number((((metaNew - metaOld) / metaOld) * 100).toFixed(1)) : null;
+
+        const notifRes = await client.query(
+          `INSERT INTO notifications (type, product_id, price_history_id, title, body, metadata, created_by)
+           VALUES ('price_changed', $1, $2, $3, $4, $5, $6)
+           RETURNING id, type, product_id, price_history_id, title, body, metadata, created_by, created_at`,
+          [
+            id,
+            latestHistory?.id ?? null,
+            title,
+            body,
+            JSON.stringify({
+              product_name: currentRow.name,
+              old_price: unitChanged || boxChanged ? metaOld : undefined,
+              new_price: unitChanged || boxChanged ? metaNew : undefined,
+              only_box: !unitChanged && boxChanged,
+              diff,
+              percent_change: pct,
+              changed_by_name: changedByName,
+              reason: data.reason ?? null,
+            }),
+            userId,
+          ]
+        );
+        notification = { ...notifRes.rows[0], created_by_name: changedByName };
+      }
 
       const updatedProductRes = await client.query(`${PRODUCT_SELECT_SQL} WHERE p.id = $1`, [id]);
 
       return {
         changed: true,
         product: updatedProductRes.rows[0],
-        priceHistory: { ...priceHistory, changed_by_name: changedByName },
-        notification: { ...notifRes.rows[0], created_by_name: changedByName },
+        priceHistory: latestHistory ? { ...latestHistory, changed_by_name: changedByName } : null,
+        notification,
       };
     });
 

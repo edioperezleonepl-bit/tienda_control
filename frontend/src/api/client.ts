@@ -68,7 +68,15 @@ export const api = {
   getPriceHistory: (productId: number) =>
     request<{ price_history: PriceHistoryItem[] }>(`/api/products/${productId}/price-history`),
 
-  updateProductPrice: (productId: number, newPrice: number, reason?: string) =>
+  updateProductPrice: (
+    productId: number,
+    payload: {
+      newPrice?: number;
+      newBoxPrice?: number | null;
+      boxLabel?: string | null;
+      reason?: string;
+    }
+  ) =>
     request<{
       changed: boolean;
       product: Product;
@@ -76,7 +84,12 @@ export const api = {
       notification: StoreNotification | null;
     }>(`/api/products/${productId}/price`, {
       method: 'PATCH',
-      body: JSON.stringify({ new_price: newPrice, reason: reason || null }),
+      body: JSON.stringify({
+        new_price: payload.newPrice,
+        new_box_price: payload.newBoxPrice,
+        box_label: payload.boxLabel ?? null,
+        reason: payload.reason || null,
+      }),
     }),
 
   getShortages: (status: ShortageStatus | 'all' = 'pendiente') =>

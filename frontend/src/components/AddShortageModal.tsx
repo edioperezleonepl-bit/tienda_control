@@ -2,6 +2,7 @@ import { PlusCircle, Search, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product, ShortageUrgency } from '../types';
+import { resolveDefaultCategoryId } from '../utils/categoryDefaults';
 import { CategoryFormModal } from './CategoryFormModal';
 import { PhotoPickerWithAdjust } from './PhotoPickerWithAdjust';
 import { ProductAvatar } from './ProductAvatar';
@@ -10,6 +11,7 @@ interface AddShortageModalProps {
   categories: Category[];
   currencySymbol: string;
   initialProduct?: Product | null;
+  defaultCategoryId?: number | null;
   onClose: () => void;
   onCreated: () => void;
   onCategoryCreated?: (category: Category) => void;
@@ -21,6 +23,7 @@ export function AddShortageModal({
   categories,
   currencySymbol,
   initialProduct = null,
+  defaultCategoryId = null,
   onClose,
   onCreated,
   onCategoryCreated,
@@ -38,9 +41,10 @@ export function AddShortageModal({
   // Campos para crear producto nuevo al vuelo
   const [newName, setNewName] = useState('');
   const [newCategoryId, setNewCategoryId] = useState<string>(
-    categories[0] ? String(categories[0].id) : ''
+    resolveDefaultCategoryId(categories, defaultCategoryId)
   );
   const [newPrice, setNewPrice] = useState('');
+  const [newBoxPrice, setNewBoxPrice] = useState('');
   const [newUnit, setNewUnit] = useState('unidad');
   const [newImage, setNewImage] = useState<File | null>(null);
   const [showNewCategory, setShowNewCategory] = useState(false);
@@ -89,6 +93,7 @@ export function AddShortageModal({
             name: newName.trim(),
             category_id: newCategoryId ? Number(newCategoryId) : null,
             current_price: newPrice ? Number(newPrice) : 0,
+            box_price: newBoxPrice.trim() ? Number(newBoxPrice) : null,
             unit: newUnit.trim() || 'unidad',
           })
         );
@@ -309,14 +314,28 @@ export function AddShortageModal({
                 </div>
               </div>
 
-              <div className="field">
-                <label>Unidad</label>
-                <input
-                  className="input"
-                  value={newUnit}
-                  onChange={(e) => setNewUnit(e.target.value)}
-                  placeholder="unidad, par, litro..."
-                />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="field">
+                  <label>Precio por caja (opcional)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="input"
+                    placeholder="Vacío = solo unidad"
+                    value={newBoxPrice}
+                    onChange={(e) => setNewBoxPrice(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label>Unidad</label>
+                  <input
+                    className="input"
+                    value={newUnit}
+                    onChange={(e) => setNewUnit(e.target.value)}
+                    placeholder="unidad, par, litro..."
+                  />
+                </div>
               </div>
 
               <PhotoPickerWithAdjust
