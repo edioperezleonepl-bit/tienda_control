@@ -9,6 +9,7 @@ interface CatalogViewProps {
   selectedCategoryId: number | null;
   currencySymbol: string;
   loading: boolean;
+  canBatchAdjust?: boolean;
   onSearchChange: (q: string) => void;
   onCategoryChange: (categoryId: number | null) => void;
   onOpenNewProduct: () => void;
@@ -26,6 +27,7 @@ export function CatalogView({
   selectedCategoryId,
   currencySymbol,
   loading,
+  canBatchAdjust = false,
   onSearchChange,
   onCategoryChange,
   onOpenNewProduct,
@@ -54,7 +56,7 @@ export function CatalogView({
           Nuevo producto
         </button>
 
-        {products.some((p) => p.image_url && !p.image_adjusted) && (
+        {canBatchAdjust && products.some((p) => p.image_url && !p.image_adjusted) && (
           <button
             type="button"
             className="btn-secondary"

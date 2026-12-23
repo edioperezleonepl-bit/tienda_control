@@ -310,6 +310,7 @@ export function App() {
             selectedCategoryId={selectedCategoryId}
             currencySymbol={currencySymbol}
             loading={loadingProducts}
+            canBatchAdjust={users.find((u) => u.id === activeUserIdState)?.role === 'dueno'}
             onSearchChange={setSearchQuery}
             onCategoryChange={setSelectedCategoryId}
             onOpenNewProduct={() => setProductFormTarget(null)}
@@ -432,7 +433,8 @@ export function App() {
         />
       )}
 
-      {showBatchAdjustModal && (
+      {showBatchAdjustModal &&
+        users.find((u) => u.id === activeUserIdState)?.role === 'dueno' && (
         <BatchAdjustModal
           products={products}
           onClose={() => setShowBatchAdjustModal(false)}
