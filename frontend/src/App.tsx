@@ -417,6 +417,8 @@ export function App() {
           onSaved={() => {
             setProductFormTarget(undefined);
             loadProducts(searchQuery, selectedCategoryId);
+            loadShortages(shortageStatusTab);
+            loadNotifications();
           }}
           onCategoryCreated={() => refreshCategories()}
         />

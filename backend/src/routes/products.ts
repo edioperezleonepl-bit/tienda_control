@@ -461,3 +461,23 @@ productsRouter.patch('/:id/price', async (req, res, next) => {
     next(err);
   }
 });
+
+productsRouter.delete('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new HttpError(400, 'ID de producto inválido');
+    }
+
+    const deleted = await pool.query('DELETE FROM products WHERE id = $1 RETURNING id', [id]);
+    if (deleted.rows.length === 0) {
+      throw new HttpError(404, 'Producto no encontrado');
+    }
+
+    sseHub.broadcast('product_updated', { action: 'deleted', id });
+    sseHub.broadcast('shortage_updated', { action: 'deleted', productId: id });
+    res.json({ deleted: true, id });
+  } catch (err) {
+    next(err);
+  }
+});

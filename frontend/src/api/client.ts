@@ -65,6 +65,11 @@ export const api = {
       body: formData,
     }),
 
+  deleteProduct: (id: number) =>
+    request<{ deleted: boolean; id: number }>(`/api/products/${id}`, {
+      method: 'DELETE',
+    }),
+
   getPriceHistory: (productId: number) =>
     request<{ price_history: PriceHistoryItem[] }>(`/api/products/${productId}/price-history`),
 

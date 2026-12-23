@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Category, Product } from '../types';
@@ -43,6 +43,7 @@ export function ProductFormModal({
   const [brand, setBrand] = useState(product?.brand ?? '');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,6 +78,19 @@ export function ProductFormModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el producto');
     } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!product) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await api.deleteProduct(product.id);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar el producto');
       setSaving(false);
     }
   }
@@ -225,6 +239,70 @@ export function ProductFormModal({
           >
             {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear producto'}
           </button>
+
+          {isEditing && product && (
+            <div style={{ marginTop: 12 }}>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  className="btn-secondary"
+                  style={{
+                    width: '100%',
+                    borderColor: '#FECACA',
+                    color: '#DC2626',
+                    background: '#FEF2F2',
+                  }}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 size={17} />
+                  Eliminar producto
+                </button>
+              ) : (
+                <div
+                  style={{
+                    padding: 10,
+                    borderRadius: 12,
+                    border: '1px solid #FECACA',
+                    background: '#FEF2F2',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#991B1B', textAlign: 'center' }}>
+                    ¿Eliminar “{product.name}” del catálogo y su historial?
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      className="btn-secondary"
+                      style={{ flex: 1, minHeight: 40 }}
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      className="btn-action"
+                      style={{
+                        flex: 1,
+                        minHeight: 40,
+                        background: '#DC2626',
+                        borderColor: '#DC2626',
+                        color: '#FFFFFF',
+                      }}
+                      onClick={handleDelete}
+                    >
+                      Sí, eliminar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </form>
       </div>
 
