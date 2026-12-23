@@ -39,27 +39,55 @@ export async function adjustProductPhotoToWhiteBg(
   }
 
   workCtx.drawImage(cutoutImg, 0, 0, w, h);
-  const { data } = workCtx.getImageData(0, 0, w, h);
+  const imgData = workCtx.getImageData(0, 0, w, h);
+  const { data } = imgData;
 
-  // Encontrar el bounding box real de los píxeles sólidos del producto (alpha > 110)
-  let minX = w;
-  let minY = h;
-  let maxX = -1;
-  let maxY = -1;
+  // 1. Limpiar ruido/manchas grises tenues semitransparentes sobre fondos blancos
+  const rowHits = new Int32Array(h);
+  const colHits = new Int32Array(w);
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const alpha = data[(y * w + x) * 4 + 3];
-      if (alpha > 110) {
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
+      const idx = (y * w + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const isNearWhiteNoise = maxC - minC <= 18 && minC >= 225;
+
+      if (a < 235 && isNearWhiteNoise) {
+        data[idx + 3] = 0;
+        continue;
+      }
+
+      // Contar solo píxeles realmente sólidos y no casi-blancos de fondo para el recorte
+      if (a > 170 && !(maxC - minC <= 12 && minC >= 242)) {
+        rowHits[y]++;
+        colHits[x]++;
       }
     }
   }
 
-  const hasValidCrop = maxX > minX && maxY > minY;
+  workCtx.putImageData(imgData, 0, 0);
+
+  // 2. Bounding box robusto ignorando motas aisladas (< 3 px)
+  const minRowDensity = Math.max(3, Math.round(w * 0.01));
+  const minColDensity = Math.max(3, Math.round(h * 0.01));
+
+  let minY = 0;
+  while (minY < h && rowHits[minY] < minRowDensity) minY++;
+  let maxY = h - 1;
+  while (maxY > minY && rowHits[maxY] < minRowDensity) maxY--;
+
+  let minX = 0;
+  while (minX < w && colHits[minX] < minColDensity) minX++;
+  let maxX = w - 1;
+  while (maxX > minX && colHits[maxX] < minColDensity) maxX--;
+
+  const hasValidCrop = maxX > minX + 10 && maxY > minY + 10;
   const cropX = hasValidCrop ? minX : 0;
   const cropY = hasValidCrop ? minY : 0;
   const cropW = hasValidCrop ? maxX - minX + 1 : w;
