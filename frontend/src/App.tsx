@@ -2,6 +2,7 @@ import { Bell, ClipboardList, Tags } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, setActiveUserId } from './api/client';
 import { AddShortageModal } from './components/AddShortageModal';
+import { BatchAdjustModal } from './components/BatchAdjustModal';
 import { CatalogView } from './components/CatalogView';
 import { CategoryFormModal } from './components/CategoryFormModal';
 import { Header } from './components/Header';
@@ -61,6 +62,7 @@ export function App() {
     undefined
   );
   const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
+  const [showBatchAdjustModal, setShowBatchAdjustModal] = useState(false);
 
   const refreshCategories = useCallback(async () => {
     try {
@@ -312,6 +314,7 @@ export function App() {
             onCategoryChange={setSelectedCategoryId}
             onOpenNewProduct={() => setProductFormTarget(null)}
             onOpenNewCategory={() => setShowNewCategoryModal(true)}
+            onOpenBatchAdjust={() => setShowBatchAdjustModal(true)}
             onEditProduct={(prod) => setProductFormTarget(prod)}
             onOpenUpdatePrice={(prod) => setPriceModalProduct(prod)}
             onQuickAddShortage={(prod) => {
@@ -425,6 +428,17 @@ export function App() {
             setShowNewCategoryModal(false);
             await refreshCategories();
             setSelectedCategoryId(cat.id);
+          }}
+        />
+      )}
+
+      {showBatchAdjustModal && (
+        <BatchAdjustModal
+          products={products}
+          onClose={() => setShowBatchAdjustModal(false)}
+          onFinished={() => {
+            loadProducts(searchQuery, selectedCategoryId);
+            loadShortages(shortageStatusTab);
           }}
         />
       )}

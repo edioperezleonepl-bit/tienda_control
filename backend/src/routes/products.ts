@@ -38,6 +38,10 @@ const updateProductSchema = z.object({
   box_label: z.string().trim().max(40).optional().nullable(),
   unit: z.string().trim().min(1).max(40).optional(),
   brand: z.string().trim().max(80).optional().nullable(),
+  image_adjusted: z.preprocess(
+    (val) => (val === 'true' ? true : val === 'false' ? false : val),
+    z.boolean().optional()
+  ),
   active: z.preprocess(
     (val) => (val === 'true' ? true : val === 'false' ? false : val),
     z.boolean().optional()
@@ -54,7 +58,7 @@ const updatePriceSchema = z.object({
 const PRODUCT_SELECT_SQL = `
   SELECT p.id, p.name, p.category_id, p.current_price::float8 AS current_price,
          p.box_price::float8 AS box_price, p.box_label,
-         p.unit, p.brand, p.image_url, p.active, p.updated_by, p.created_at, p.updated_at,
+         p.unit, p.brand, p.image_url, p.image_adjusted, p.active, p.updated_by, p.created_at, p.updated_at,
          c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
          u.name AS updated_by_name
   FROM products p
@@ -177,9 +181,11 @@ productsRouter.post('/', uploadProductImage.single('image'), async (req, res, ne
     const boxLabel =
       boxPrice !== null ? data.box_label?.trim() || 'Caja' : null;
 
+    const imageAdjusted = Boolean(req.file?.originalname.includes('_ajustado'));
+
     const inserted = await pool.query(
-      `INSERT INTO products (name, category_id, current_price, box_price, box_label, unit, brand, image_url, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO products (name, category_id, current_price, box_price, box_label, unit, brand, image_url, image_adjusted, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
       [
         data.name,
@@ -190,6 +196,7 @@ productsRouter.post('/', uploadProductImage.single('image'), async (req, res, ne
         data.unit,
         data.brand ?? null,
         imageUrl,
+        imageAdjusted,
         userId,
       ]
     );
@@ -228,6 +235,13 @@ productsRouter.put('/:id', uploadProductImage.single('image'), async (req, res, 
         ? Math.round(data.box_price * 100) / 100
         : null;
 
+    const nextImageAdjusted =
+      data.image_adjusted !== undefined
+        ? data.image_adjusted
+        : req.file
+        ? req.file.originalname.includes('_ajustado')
+        : null;
+
     await pool.query(
       `UPDATE products
        SET name = COALESCE($1, name),
@@ -237,9 +251,10 @@ productsRouter.put('/:id', uploadProductImage.single('image'), async (req, res, 
            unit = COALESCE($8, unit),
            brand = CASE WHEN $9::boolean THEN $10 ELSE brand END,
            image_url = COALESCE($11, image_url),
-           active = COALESCE($12, active),
-           updated_by = COALESCE($13, updated_by)
-       WHERE id = $14`,
+           image_adjusted = COALESCE($12, image_adjusted),
+           active = COALESCE($13, active),
+           updated_by = COALESCE($14, updated_by)
+       WHERE id = $15`,
       [
         data.name ?? null,
         data.category_id !== undefined,
@@ -252,6 +267,7 @@ productsRouter.put('/:id', uploadProductImage.single('image'), async (req, res, 
         data.brand !== undefined,
         data.brand ?? null,
         newImageUrl,
+        nextImageAdjusted,
         data.active ?? null,
         userId,
         id,

@@ -1,4 +1,4 @@
-import { DollarSign, Pencil, Plus, Search, ShoppingBag } from 'lucide-react';
+import { DollarSign, Pencil, Plus, Search, ShoppingBag, Sparkles } from 'lucide-react';
 import type { Category, Product } from '../types';
 import { ProductAvatar } from './ProductAvatar';
 
@@ -13,6 +13,7 @@ interface CatalogViewProps {
   onCategoryChange: (categoryId: number | null) => void;
   onOpenNewProduct: () => void;
   onOpenNewCategory: () => void;
+  onOpenBatchAdjust: () => void;
   onEditProduct: (product: Product) => void;
   onOpenUpdatePrice: (product: Product) => void;
   onQuickAddShortage: (product: Product) => void;
@@ -29,6 +30,7 @@ export function CatalogView({
   onCategoryChange,
   onOpenNewProduct,
   onOpenNewCategory,
+  onOpenBatchAdjust,
   onEditProduct,
   onOpenUpdatePrice,
   onQuickAddShortage,
@@ -51,6 +53,19 @@ export function CatalogView({
           <Plus size={18} />
           Nuevo producto
         </button>
+
+        {products.some((p) => p.image_url && !p.image_adjusted) && (
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ borderColor: '#0F766E', color: '#0F766E' }}
+            onClick={onOpenBatchAdjust}
+            title="Recortar fondo blanco y centrar todas las fotos pendientes"
+          >
+            <Sparkles size={18} />
+            Ajustar fotos
+          </button>
+        )}
       </div>
 
       <div className="chips-scroll" aria-label="Filtrar por categoría">

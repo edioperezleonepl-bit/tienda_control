@@ -35,7 +35,8 @@ export async function ensureDbInitialized(): Promise<void> {
     await pool.query(`
       ALTER TABLE products
         ADD COLUMN IF NOT EXISTS box_price NUMERIC(10, 2) CHECK (box_price IS NULL OR box_price >= 0),
-        ADD COLUMN IF NOT EXISTS box_label VARCHAR(40);
+        ADD COLUMN IF NOT EXISTS box_label VARCHAR(40),
+        ADD COLUMN IF NOT EXISTS image_adjusted BOOLEAN NOT NULL DEFAULT FALSE;
 
       ALTER TABLE price_history
         ADD COLUMN IF NOT EXISTS price_type VARCHAR(16) NOT NULL DEFAULT 'unit' CHECK (price_type IN ('unit', 'box'));

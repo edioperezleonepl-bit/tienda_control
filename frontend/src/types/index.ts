@@ -26,6 +26,7 @@ export interface Product {
   unit: string;
   brand: string | null;
   image_url: string | null;
+  image_adjusted?: boolean;
   active: boolean;
   category_name?: string | null;
   category_icon?: string | null;

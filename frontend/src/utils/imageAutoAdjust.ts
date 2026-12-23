@@ -116,3 +116,33 @@ function loadImageFromBlob(blob: Blob): Promise<HTMLImageElement> {
     img.src = url;
   });
 }
+
+/**
+ * Verifica si las 4 esquinas de una foto ya son blanco puro (como las generadas
+ * por el ajuste previo), para evitar reprocesar fotos que ya están listas.
+ */
+export async function hasWhiteCorners(file: File): Promise<boolean> {
+  const img = await loadImageFromBlob(file);
+  const w = img.width;
+  const h = img.height;
+  if (w < 10 || h < 10) return false;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return false;
+
+  ctx.drawImage(img, 0, 0);
+  const points = [
+    [2, 2],
+    [w - 3, 2],
+    [2, h - 3],
+    [w - 3, h - 3],
+  ];
+
+  return points.every(([x, y]) => {
+    const [r, g, b] = ctx.getImageData(x, y, 1, 1).data;
+    return r >= 245 && g >= 245 && b >= 245;
+  });
+}
