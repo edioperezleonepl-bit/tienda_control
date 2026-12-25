@@ -1,10 +1,12 @@
-import { Bell, ClipboardList, Tags } from 'lucide-react';
+import { Bell, ClipboardList, HandCoins, Tags } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, setActiveUserId } from './api/client';
+import { AddFiadoModal } from './components/AddFiadoModal';
 import { AddShortageModal } from './components/AddShortageModal';
 import { BatchAdjustModal } from './components/BatchAdjustModal';
 import { CatalogView } from './components/CatalogView';
 import { CategoryFormModal } from './components/CategoryFormModal';
+import { FiadosView } from './components/FiadosView';
 import { Header } from './components/Header';
 import { NotificationsView } from './components/NotificationsView';
 import { PriceAlertToast } from './components/PriceAlertToast';
@@ -14,6 +16,8 @@ import { UpdatePriceModal } from './components/UpdatePriceModal';
 import { WhatsAppModal } from './components/WhatsAppModal';
 import type {
   Category,
+  Fiado,
+  FiadoEstado,
   Product,
   Shortage,
   ShortageStatus,
@@ -21,7 +25,7 @@ import type {
   User,
 } from './types';
 
-type ActiveTab = 'shortages' | 'catalog' | 'alerts';
+type ActiveTab = 'shortages' | 'catalog' | 'fiados' | 'alerts';
 
 export function App() {
   const [tab, setTab] = useState<ActiveTab>('shortages');
@@ -63,6 +67,17 @@ export function App() {
   );
   const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
   const [showBatchAdjustModal, setShowBatchAdjustModal] = useState(false);
+
+  const [fiados, setFiados] = useState<Fiado[]>([]);
+  const [fiadoCounts, setFiadoCounts] = useState<Record<FiadoEstado, number>>({
+    PENDIENTE: 0,
+    PAGADO: 0,
+  });
+  const [fiadoTotalPendiente, setFiadoTotalPendiente] = useState(0);
+  const [fiadoEstadoTab, setFiadoEstadoTab] = useState<FiadoEstado>('PENDIENTE');
+  const [fiadoSearchQuery, setFiadoSearchQuery] = useState('');
+  const [loadingFiados, setLoadingFiados] = useState(true);
+  const [showAddFiado, setShowAddFiado] = useState(false);
 
   const refreshCategories = useCallback(async () => {
     try {
@@ -133,6 +148,20 @@ export function App() {
     }
   }, []);
 
+  const loadFiados = useCallback(async (estado: FiadoEstado, q: string) => {
+    setLoadingFiados(true);
+    try {
+      const res = await api.getFiados(estado, q);
+      setFiados(res.fiados);
+      setFiadoCounts(res.counts);
+      setFiadoTotalPendiente(res.total_pendiente);
+    } catch {
+      // Mantiene estado
+    } finally {
+      setLoadingFiados(false);
+    }
+  }, []);
+
   const loadNotifications = useCallback(async () => {
     try {
       const res = await api.getNotifications();
@@ -157,6 +186,13 @@ export function App() {
     }, 150);
     return () => clearTimeout(timer);
   }, [searchQuery, selectedCategoryId, loadProducts]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadFiados(fiadoEstadoTab, fiadoSearchQuery);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [fiadoEstadoTab, fiadoSearchQuery, loadFiados]);
 
   useEffect(() => {
     if (activeUserIdState) {
@@ -195,10 +231,17 @@ export function App() {
       loadProducts(searchQuery, selectedCategoryId);
     });
 
+    sse.addEventListener('fiado_updated', () => {
+      loadFiados(fiadoEstadoTab, fiadoSearchQuery);
+    });
+
     return () => {
       sse.close();
     };
   }, [
+    fiadoEstadoTab,
+    fiadoSearchQuery,
+    loadFiados,
     loadNotifications,
     loadProducts,
     loadShortages,
@@ -225,6 +268,16 @@ export function App() {
   async function handleMarkAllRead() {
     await api.markAllNotificationsRead();
     await loadNotifications();
+  }
+
+  async function handleUpdateFiadoEstado(id: number, estado: FiadoEstado) {
+    await api.updateFiadoEstado(id, estado);
+    await loadFiados(fiadoEstadoTab, fiadoSearchQuery);
+  }
+
+  async function handleDeleteFiado(id: number) {
+    await api.deleteFiado(id);
+    await loadFiados(fiadoEstadoTab, fiadoSearchQuery);
   }
 
   return (
@@ -266,6 +319,14 @@ export function App() {
         >
           <Tags size={18} />
           Precios y Catálogo
+        </button>
+        <button
+          type="button"
+          className={`desktop-tab ${tab === 'fiados' ? 'active' : ''}`}
+          onClick={() => setTab('fiados')}
+        >
+          <HandCoins size={18} />
+          Fiados ({fiadoCounts.PENDIENTE ?? 0})
         </button>
         <button
           type="button"
@@ -325,6 +386,23 @@ export function App() {
           />
         )}
 
+        {tab === 'fiados' && (
+          <FiadosView
+            fiados={fiados}
+            counts={fiadoCounts}
+            totalPendiente={fiadoTotalPendiente}
+            activeEstado={fiadoEstadoTab}
+            searchQuery={fiadoSearchQuery}
+            currencySymbol={currencySymbol}
+            loading={loadingFiados}
+            onChangeEstadoTab={setFiadoEstadoTab}
+            onSearchChange={setFiadoSearchQuery}
+            onOpenNewFiado={() => setShowAddFiado(true)}
+            onUpdateEstado={handleUpdateFiadoEstado}
+            onDelete={handleDeleteFiado}
+          />
+        )}
+
         {tab === 'alerts' && (
           <NotificationsView
             notifications={notifications}
@@ -353,6 +431,14 @@ export function App() {
         >
           <Tags size={20} />
           Precios
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${tab === 'fiados' ? 'active' : ''}`}
+          onClick={() => setTab('fiados')}
+        >
+          <HandCoins size={20} />
+          Fiados ({fiadoCounts.PENDIENTE ?? 0})
         </button>
         <button
           type="button"
@@ -443,6 +529,20 @@ export function App() {
           onFinished={() => {
             loadProducts(searchQuery, selectedCategoryId);
             loadShortages(shortageStatusTab);
+          }}
+        />
+      )}
+      {showAddFiado && (
+        <AddFiadoModal
+          currencySymbol={currencySymbol}
+          activeUserName={
+            users.find((u) => u.id === activeUserIdState)?.name || 'Equipo'
+          }
+          onClose={() => setShowAddFiado(false)}
+          onCreated={() => {
+            setShowAddFiado(false);
+            setFiadoEstadoTab('PENDIENTE');
+            loadFiados('PENDIENTE', fiadoSearchQuery);
           }}
         />
       )}

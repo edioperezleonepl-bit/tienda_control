@@ -8,6 +8,7 @@ import { sseHub } from './events/sseHub.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { categoriesRouter } from './routes/categories.js';
 import { eventsRouter } from './routes/events.js';
+import { fiadosRouter } from './routes/fiados.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { productsRouter } from './routes/products.js';
 import { shortagesRouter } from './routes/shortages.js';
@@ -63,6 +64,7 @@ export function createApp() {
   app.use('/api/products', productsRouter);
   app.use('/api/shortages', shortagesRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/fiados', fiadosRouter);
   app.use('/api/events', eventsRouter);
 
   // Servir frontend React compilado en producción / Wi-Fi local (un solo servidor)

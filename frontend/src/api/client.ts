@@ -1,5 +1,8 @@
 import type {
   Category,
+  ClienteFiado,
+  Fiado,
+  FiadoEstado,
   PriceHistoryItem,
   Product,
   Shortage,
@@ -146,5 +149,42 @@ export const api = {
     request<{ ok: boolean }>('/api/notifications/read', {
       method: 'POST',
       body: JSON.stringify({ all: true }),
+    }),
+
+  getClientesFiado: (q = '') => {
+    const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    return request<{ clientes: ClienteFiado[] }>(`/api/fiados/clientes${qs}`);
+  },
+
+  getFiados: (estado: FiadoEstado = 'PENDIENTE', q = '') => {
+    const qs = new URLSearchParams({ estado });
+    if (q.trim()) qs.set('q', q.trim());
+    return request<{
+      fiados: Fiado[];
+      counts: Record<FiadoEstado, number>;
+      total_pendiente: number;
+    }>(`/api/fiados?${qs.toString()}`);
+  },
+
+  createFiado: (payload: {
+    cliente_id?: number;
+    nuevo_cliente?: { nombre: string; referencia?: string };
+    monto_total: number;
+    descripcion: string;
+  }) =>
+    request<{ fiado: Fiado }>('/api/fiados', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateFiadoEstado: (id: number, estado: FiadoEstado) =>
+    request<{ fiado: Fiado }>(`/api/fiados/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    }),
+
+  deleteFiado: (id: number) =>
+    request<{ deleted: boolean }>(`/api/fiados/${id}`, {
+      method: 'DELETE',
     }),
 };

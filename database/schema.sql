@@ -178,3 +178,34 @@ CREATE TABLE IF NOT EXISTS notification_reads (
 
 CREATE INDEX IF NOT EXISTS idx_notification_reads_user
     ON notification_reads (user_id, notification_id);
+
+-- 8. Clientes de fiados (cuentas por cobrar simples)
+CREATE TABLE IF NOT EXISTS clientes_fiado (
+    id         SERIAL PRIMARY KEY,
+    nombre     VARCHAR(120) NOT NULL,
+    referencia VARCHAR(160),
+    creado_en  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_clientes_fiado_nombre_trgm
+    ON clientes_fiado USING GIN (lower(nombre) gin_trgm_ops);
+
+-- 9. Registro de fiados (Pendiente o Pagado en 1 toque)
+CREATE TABLE IF NOT EXISTS fiados (
+    id              SERIAL PRIMARY KEY,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes_fiado(id) ON DELETE CASCADE,
+    monto_total     NUMERIC(10, 2) NOT NULL CHECK (monto_total > 0),
+    saldo_pendiente NUMERIC(10, 2) NOT NULL CHECK (saldo_pendiente >= 0),
+    descripcion     TEXT NOT NULL,
+    estado          VARCHAR(16) NOT NULL DEFAULT 'PENDIENTE'
+                    CHECK (estado IN ('PENDIENTE', 'PAGADO')),
+    creado_por      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    pagado_por      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    fecha_fiado     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    fecha_pago      TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_fiados_estado_fecha
+    ON fiados (estado, fecha_fiado DESC);
+CREATE INDEX IF NOT EXISTS idx_fiados_cliente
+    ON fiados (cliente_id, estado);

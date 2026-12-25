@@ -4,7 +4,8 @@ export type SseEventType =
   | 'connected'
   | 'price_changed'
   | 'shortage_updated'
-  | 'product_updated';
+  | 'product_updated'
+  | 'fiado_updated';
 
 interface SseClient {
   id: number;

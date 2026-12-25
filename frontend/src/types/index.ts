@@ -1,6 +1,7 @@
 export type UserRole = 'dueno' | 'encargado' | 'vendedor';
 export type ShortageStatus = 'pendiente' | 'pedido' | 'resuelto';
 export type ShortageUrgency = 'normal' | 'alta' | 'urgente';
+export type FiadoEstado = 'PENDIENTE' | 'PAGADO';
 
 export interface User {
   id: number;
@@ -89,4 +90,30 @@ export interface StoreNotification {
   current_price: number | null;
   is_read: boolean;
   created_at: string;
+}
+
+export interface ClienteFiado {
+  id: number;
+  nombre: string;
+  referencia: string | null;
+  deuda_total: number;
+  pendientes_count: number;
+  creado_en: string;
+}
+
+export interface Fiado {
+  id: number;
+  cliente_id: number;
+  monto_total: number;
+  saldo_pendiente: number;
+  descripcion: string;
+  estado: FiadoEstado;
+  creado_por: number | null;
+  pagado_por: number | null;
+  fecha_fiado: string;
+  fecha_pago: string | null;
+  cliente_nombre: string;
+  cliente_referencia: string | null;
+  creado_por_name: string | null;
+  pagado_por_name: string | null;
 }
